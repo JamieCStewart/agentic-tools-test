@@ -1,36 +1,58 @@
+import json
 import os
-
-import ollama
+from datetime import date
+from urllib.request import Request, urlopen
 
 from tools import TOOLS
 
-MODEL = os.getenv("MODEL", "qwen3.5:4b")
+URL = os.getenv("LLM_URL", "http://127.0.0.1:8080") + "/v1/chat/completions"
 MAX_STEPS = 8
+
+
+def describe(f):
+    # every tool argument is a string, which keeps this short
+    args = [a for a in f.__annotations__ if a != "return"]
+    params = {
+        "type": "object",
+        "properties": {a: {"type": "string"} for a in args},
+        "required": args,
+    }
+    return {
+        "type": "function",
+        "function": {"name": f.__name__, "description": f.__doc__, "parameters": params},
+    }
+
+
+def chat(messages):
+    body = {"messages": messages, "tools": [describe(f) for f in TOOLS.values()]}
+    request = Request(URL, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urlopen(request) as response:
+        return json.load(response)["choices"][0]["message"]
 
 
 def call_tool(name, args):
     try:
-        return TOOLS[name](**args)
+        return TOOLS[name](**json.loads(args))
     except Exception as e:
         return f"{type(e).__name__}: {e}"  # the model can read this and try again
 
 
 def ask(messages):
     for _ in range(MAX_STEPS):
-        reply = ollama.chat(MODEL, messages, tools=list(TOOLS.values())).message
+        reply = chat(messages)
         messages.append(reply)
-        if not reply.tool_calls:
-            return reply.content
-        for call in reply.tool_calls:
-            name, args = call.function.name, call.function.arguments
+        if not reply.get("tool_calls"):
+            return reply["content"]
+        for call in reply["tool_calls"]:
+            name, args = call["function"]["name"], call["function"]["arguments"]
             result = call_tool(name, args)
             print(f"  {name}({args}) -> {result}")
-            messages.append({"role": "tool", "tool_name": name, "content": result})
+            messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
     return "Gave up: too many steps."
 
 
 if __name__ == "__main__":
-    messages = []
+    messages = [{"role": "system", "content": f"Today is {date.today():%A %d %B %Y}."}]
     while question := input("> "):
         messages.append({"role": "user", "content": question})
         print(ask(messages))
