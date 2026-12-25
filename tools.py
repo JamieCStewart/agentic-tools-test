@@ -1,6 +1,6 @@
 import ast
 import operator
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 NOTES = Path(__file__).parent / "notes"
@@ -33,6 +33,11 @@ def current_time() -> str:
     return datetime.now().strftime("%A %d %B %Y, %H:%M")
 
 
+def days_until(day: str) -> str:
+    """Count the days from today until a date, given as YYYY-MM-DD"""
+    return str((date.fromisoformat(day) - date.today()).days)
+
+
 def list_notes() -> str:
     """List the names of the user's notes"""
     return "\n".join(sorted(p.stem for p in NOTES.glob("*.md")))
@@ -45,4 +50,7 @@ def read_note(name: str) -> str:
     return (NOTES / f"{name}.md").read_text(encoding="utf-8")
 
 
-TOOLS = {f.__name__: f for f in [calculate, current_time, list_notes, read_note]}
+TOOLS = {
+    f.__name__: f
+    for f in [calculate, current_time, days_until, list_notes, read_note]
+}
