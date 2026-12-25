@@ -2,9 +2,8 @@
 
 A small local LLM with a few tools: a calculator, a day counter and a folder of notes.
 
-You need Python 3.10+ and [llama.cpp](https://github.com/ggml-org/llama.cpp/releases)
+You need [uv](https://docs.astral.sh/uv/) and [llama.cpp](https://github.com/ggml-org/llama.cpp/releases)
 (`winget install llama.cpp` on Windows, `brew install llama.cpp` on a Mac).
-There are no Python packages to install.
 
 Start the model in one terminal. The first run downloads about 3.5 GB:
 
@@ -15,7 +14,7 @@ llama-server -hf unsloth/Qwen3.5-4B-GGUF:Q4_K_M --port 8080 -c 16384
 Then in another:
 
 ```
-python agent.py
+uv run agent.py
 ```
 
 Things to try:
